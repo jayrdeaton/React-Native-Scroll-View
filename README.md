@@ -246,7 +246,7 @@ import { CustomList } from '@rific/scroll-view'
 | `renderFilters` | `ReactNode` | Rendered below `ListHeaderComponent`, above list items |
 | `scrollRef` | `RefObject<{ scrollToOffset }>` | Forward ref to the underlying list |
 
-The underlying component receives `contentInset`, `contentOffset`, `onScroll`, `refreshControl`, and `scrollEventThrottle` - props it must support for the library to function.
+The underlying component receives `contentInset`, `contentOffset`, `onScroll`, `refreshControl` (only with `onRefresh`), and `scrollEventThrottle` - props it must support for the library to function.
 
 ---
 
@@ -254,7 +254,7 @@ The underlying component receives `contentInset`, `contentOffset`, `onScroll`, `
 
 React Native's `RefreshControl` in the Paper theme's colors, which `ScrollView`, `FlatList`, `SectionList` and `CustomList` use for their pull-to-refresh. React Native's own draws a white disk with a black arrow on Android (its `tintColor` only reaches iOS), which glares over a dark theme. This one gives the arrow and the iOS spinner the theme's `primary`, and the Android disk the theme's `elevation.level3`, a raised surface a step above cards (`surface` when the theme has no elevation levels).
 
-Without `onRefresh` it turns Android's pull off (`enabled` is Android only), so a list with nothing to refresh doesn't let you pull down a disk that spins and snaps back. `refreshing` defaults to `false`, and any prop you pass wins.
+The four lists only have one with an `onRefresh`, so a list with nothing to refresh shows no spinner or disk when it's pulled. On a list of your own, leave it out too when there's nothing to refresh: without `onRefresh` it turns Android's pull off, but iOS has no such setting and would still draw its spinner. `refreshing` defaults to `false`, and any prop you pass wins.
 
 Use it on a list this package doesn't wrap:
 

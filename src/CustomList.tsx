@@ -124,7 +124,8 @@ const CustomListInner = <P extends object>({ chipProps, chipThreshold, component
     scrollViewInternal.current?.scrollToOffset({ offset, animated: true })
   }, [contentInset.top, pullSearchHeight])
 
-  const refreshControl = useMemo(() => (onRefresh ? <RefreshControl onRefresh={onRefresh} refreshing={refreshing ?? false} /> : <RefreshControl />), [onRefresh, refreshing])
+  // Only with something to refresh: iOS draws its spinner on any pull, and can't be told not to.
+  const refreshControl = useMemo(() => (onRefresh ? <RefreshControl onRefresh={onRefresh} refreshing={refreshing ?? false} /> : undefined), [onRefresh, refreshing])
   const nativeGesture = useMemo(() => Gesture.Native(), [])
   const combinedGesture = useMemo(() => (gesture !== undefined ? Gesture.Simultaneous(gesture, nativeGesture) : nativeGesture), [gesture, nativeGesture])
   const detectorGesture = gesture !== undefined ? combinedGesture : undefined
@@ -139,7 +140,7 @@ const CustomListInner = <P extends object>({ chipProps, chipThreshold, component
     onScrollBeginDrag: typeof handleScrollBeginDrag
     onScrollEndDrag: typeof handleScrollEndDrag
     ref?: ((el: ScrollToOffsetRef | null) => void) | RefObject<ScrollToOffsetRef | null>
-    refreshControl: ReactElement
+    refreshControl?: ReactElement
     scrollEventThrottle: 16
     [key: string]: unknown
   }>

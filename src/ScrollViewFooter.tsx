@@ -1,5 +1,5 @@
 import { BlurView } from '@rific/auto-paper'
-import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef } from 'react'
+import { type ComponentRef, type ReactNode, useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import { type LayoutChangeEvent, Platform, StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -79,7 +79,7 @@ export const ScrollViewFooter = ({ children, style }: ScrollViewFooterProps) => 
   // container's own height is the row plus containerPaddingBottom, which is what onLayout reports,
   // so that later onLayout is a no-op. A node with no layout box (hidden ancestor) reports 0 and
   // is left to onLayout; a footer mounting while another's height is already known does too.
-  const rowRef = useRef<View>(null)
+  const rowRef = useRef<ComponentRef<typeof View>>(null)
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || footerHeight) return
     const height = (rowRef.current as unknown as { offsetHeight?: unknown } | null)?.offsetHeight

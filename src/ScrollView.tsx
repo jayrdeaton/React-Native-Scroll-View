@@ -1,4 +1,4 @@
-import { memo, type RefObject, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
+import { type ComponentRef, memo, type RefObject, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import { type NativeScrollEvent, type NativeSyntheticEvent, Platform, ScrollView as RNScrollView, type ScrollViewProps as RNScrollViewProps, View } from 'react-native'
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { runOnUI, useSharedValue } from 'react-native-reanimated'
@@ -9,6 +9,8 @@ import { useScrollHandler } from './internal/useScrollHandler'
 import { useScrollList } from './internal/useScrollList'
 import { ScrollViewContext } from './ScrollViewContext'
 import { useScrollInit } from './useScrollInit'
+
+type ScrollViewRef = ComponentRef<typeof RNScrollView>
 
 export type ScrollViewProps = RNScrollViewProps & {
   chipProps?: ChipProps
@@ -22,12 +24,12 @@ export type ScrollViewProps = RNScrollViewProps & {
   onScrollBeginDrag?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void
   onScrollEndDrag?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void
   pullSearchHeight?: number
-  ref?: RefObject<RNScrollView | null>
+  ref?: RefObject<ScrollViewRef | null>
   refreshing?: boolean
 }
 
 const ScrollViewInner = ({ chipProps, chipThreshold, children, contentContainerStyle: externalContentContainerStyle, footerFixed: footerFixedProp, gesture, headerFixed: headerFixedProp, horizontal, keyboardAware, onChipPress, onMomentumScrollEnd: externalMomentumScrollEnd, onRefresh, onScrollBeginDrag: externalScrollBeginDrag, onScrollEndDrag: externalScrollEndDrag, pullSearchHeight, refreshing, style, ...props }: ScrollViewProps) => {
-  const scrollView = useRef<RNScrollView>(null)
+  const scrollView = useRef<ScrollViewRef>(null)
   const isHorizontal = horizontal === true
 
   const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
@@ -111,7 +113,7 @@ const ScrollViewInner = ({ chipProps, chipThreshold, children, contentContainerS
         onScroll={handleScroll}
         onScrollBeginDrag={handleScrollBeginDrag}
         onScrollEndDrag={handleScrollEndDrag}
-        ref={(el: RNScrollView | null) => {
+        ref={(el: ScrollViewRef | null) => {
           if (props.ref) props.ref.current = el
           scrollView.current = el
         }}

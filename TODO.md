@@ -10,6 +10,8 @@ The tests mock `react-native-gesture-handler` (`src/__mocks__/react-native-gestu
 
 ## React Native 0.88 strict types
 
+**Fixed 2026-12-27, not released yet.** The source type-checks under both the strict and the legacy types. Release it, then delete this section. What it was:
+
 Checked 2026-10-16 with only the `react-native` condition (the fleet defers strict types through `@infinitetoken/tsconfig` 0.6). This package's own source fails in 17 places, mostly ref and scroll-event types: `src/FlatList.tsx:185`, `src/PullSearch.tsx:36,37,40,96`, `src/ScrollView.tsx:75,90,94,113`, `src/ScrollViewFooter.tsx:130`, `src/ScrollViewHeader.tsx:143`, `src/SectionList.tsx:88,93,147,185`. It also type-checks auto-paper's source (3 more, see auto-paper's TODO.md). Fix and release before the fleet moves past SDK 58.
 
 ## Revisit the floating header and footer

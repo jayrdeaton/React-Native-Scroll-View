@@ -1,4 +1,4 @@
-import { memo, type ReactNode, type RefObject, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { type ComponentRef, memo, type ReactNode, type RefObject, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Dimensions, type NativeScrollEvent, type NativeSyntheticEvent, Platform, SectionList as RNSectionList, type SectionListProps as RNSectionListProps, View } from 'react-native'
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { runOnUI, useSharedValue } from 'react-native-reanimated'
@@ -10,6 +10,8 @@ import { useScrollList } from './internal/useScrollList'
 import { useStickyHeaders } from './internal/useStickyHeaders'
 import { ScrollViewContext } from './ScrollViewContext'
 import { useScrollInit } from './useScrollInit'
+
+type ViewRef = ComponentRef<typeof View>
 
 const AnimatedSectionList = Animated.createAnimatedComponent(RNSectionList) as unknown as typeof RNSectionList
 
@@ -77,7 +79,7 @@ const SectionListInner = <ItemT, SectionT extends { data: ReadonlyArray<ItemT> }
   }, [sections, usesCustomSticky, resetPositions, headerHeight])
 
   // Per-section view refs so we can call view.measure() for window-coordinate Y.
-  const sectionViewRefs = useRef<Map<number, View | null>>(new Map())
+  const sectionViewRefs = useRef<Map<number, ViewRef | null>>(new Map())
 
   const wrappedRenderSectionHeader = useMemo(() => {
     if (!usesCustomSticky) return renderSectionHeader ?? undefined
@@ -85,7 +87,7 @@ const SectionListInner = <ItemT, SectionT extends { data: ReadonlyArray<ItemT> }
       const idx = sections.findIndex((s) => s === info.section)
       return (
         <View
-          ref={(el: View | null) => {
+          ref={(el: ViewRef | null) => {
             sectionViewRefs.current.set(idx, el)
           }}
           onLayout={() => {
@@ -183,7 +185,7 @@ const SectionListInner = <ItemT, SectionT extends { data: ReadonlyArray<ItemT> }
         contentInset={contentInset}
         contentOffset={contentOffset}
         initialNumToRender={initialNumToRender}
-        ListHeaderComponent={activeListHeader}
+        ListHeaderComponent={activeListHeader ?? undefined}
         maxToRenderPerBatch={maxToRenderPerBatch}
         onContentSizeChange={handleContentSizeChange}
         onMomentumScrollEnd={handleMomentumScrollEnd}

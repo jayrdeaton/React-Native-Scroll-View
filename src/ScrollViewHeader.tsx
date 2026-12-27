@@ -1,5 +1,5 @@
 import { BlurView } from '@rific/auto-paper'
-import { type ReactNode, useContext, useLayoutEffect, useRef } from 'react'
+import { type ComponentRef, type ReactNode, useContext, useLayoutEffect, useRef } from 'react'
 import { type LayoutChangeEvent, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { Appbar, ProgressBar, Surface, useTheme } from 'react-native-paper'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
@@ -81,7 +81,7 @@ export const ScrollViewHeader = ({ actionSize = 48, actionStyle, backAction, bac
   // (a header mounting after the fallback fired); a node with no layout box (an ancestor hidden
   // via display:none) reports 0 and is left to onLayout. offsetHeight is the same integer
   // react-native-web's onLayout reports, so that later onLayout is a no-op rather than a re-set.
-  const contentRef = useRef<View>(null)
+  const contentRef = useRef<ComponentRef<typeof View>>(null)
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || headerHeight) return
     const height = (contentRef.current as unknown as { offsetHeight?: unknown } | null)?.offsetHeight

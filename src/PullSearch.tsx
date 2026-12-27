@@ -1,5 +1,5 @@
 import { callWorkletCallback, useWorkletCallback } from '@rific/core'
-import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { type ComponentRef, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { type LayoutChangeEvent, StyleSheet, type TextInput } from 'react-native'
 import { Searchbar, useTheme } from 'react-native-paper'
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle } from 'react-native-reanimated'
@@ -23,7 +23,7 @@ export type PullSearchProps = {
 export const PullSearch = forwardRef<PullSearchHandle, PullSearchProps>(function PullSearch({ debounce, onChangeText, onHeightChange, placeholder, value: propValue }, ref) {
   const { headerHeight, scrollPosition } = useContext(ScrollViewContext)
   const theme = useTheme()
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
   const [barHeight, setBarHeight] = useState(0)
   const [value, setValue] = useState(propValue ?? '')
   const prevPropValueRef = useRef<string | undefined>(propValue)

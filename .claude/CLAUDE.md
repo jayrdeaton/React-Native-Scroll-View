@@ -59,6 +59,9 @@ src/
   useScrollView.ts                   - public hook: progress/progressing/scrollHeight/scrollPosition/setProgress/setProgressing from context
   useScrollViewChrome.ts             - public hooks for a persistent bar under a chrome host: useScrollViewChromeStyle (animated translateY from the shared offset), useScrollViewChromePin (ref-counted hold-revealed), useScrollViewChromeReveal; all inert outside a host
   useScrollViewSettings.ts           - public hook: reads ScrollViewSettingsContext
+  fading/                            - the `./fading` entry point, moved here from @rific/auto-paper on 2026-12-30 (Jay: a scroll view belongs in scroll-view). Self-contained: it imports nothing from the rest of src, and index.ts doesn't re-export it (tsup.config.cjs says why), so a game that uses only this needs no react-native-keyboard-controller (an optional peer for that reason)
+    FadingScrollView.tsx              - a ScrollView whose content fades out over 24pt at each edge while there is more past it. MASKS the content: MaskedView with RN's native gradient on iOS, `fadingEdgeLength` on Android (never a MaskedView there: Android draws a leaving screen's invisible children, so the mask showed solid black, seen going back from AtlasTastic's setup screen), CSS `mask-image` on web. Only the two "more past this edge" answers are state, so scrolling re-renders nothing until a fade turns on or off
+    FadingScrollConfig.tsx            - configureFadingScroll/getFadingScrollConfig/FadingScrollConfigProvider, which hand in `maskedView`, an optional peer
   internal/
     ChromeRegistrar.tsx               - rendered by a hosted ScrollViewProvider only (a component, not a hook call, because host.useIsActive is itself a hook): claims/releases the host with useIsActive, sets chromeWritable = owner && !pinned, reveals when the provider's footerFixed turns on while owner
     chrome.ts                         - CHROME_SLACK (2) plus the worklet helpers chromeTravel (scrollable distance, inset-mode aware) and chromeSettleTarget (nearer of 0 / stackHeight)
@@ -144,7 +147,8 @@ All required (no `peerDependenciesMeta` - nothing optional):
 - `react-native` >=0.83.0
 - `@rific/auto-paper` ^0.10.0 - internal fleet package. `BlurView` (header/footer/dots chrome), `useBlur` (`ScrollViewProvider`), `Chip` (the internal scroll chip), `FAB`
 - `react-native-gesture-handler` >=2.0.0 <3.0.0 - pan gesture backing the scroll-away chrome on `ScrollView`/`FlatList`/`SectionList`/`CustomList`
-- `react-native-keyboard-controller` >=1.0.0 - native keyboard height tracking (`useKeyboardInset`)
+- `react-native-keyboard-controller` >=1.0.0 (optional: only the main entry point needs it) - native keyboard height tracking (`useKeyboardInset`)
+- `@react-native-masked-view/masked-view` >=0.3.0 (optional) - `FadingScrollView`'s fade on iOS, handed in through `FadingScrollConfigProvider`
 - `react-native-paper` >=5.0.0 - `Appbar`/`ProgressBar`/`Surface`/`Searchbar`/`Icon`/`useTheme` across header, pull-search, and the chip
 - `react-native-reanimated` >=4.0.0 - shared values, UI-thread scroll handler, animated styles throughout
 - `react-native-safe-area-context` >=5.0.0 - safe-area insets for header, footer, and horizontal dots

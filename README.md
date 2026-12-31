@@ -18,6 +18,12 @@ npm install @rific/auto-paper @rific/core react-native-reanimated react-native-w
 
 `@rific/core` (0.5.0+) lets the scroll worklets call back into the components without pinning them in memory, and `react-native-worklets` (0.5.0+, which Reanimated 4 already needs) carries those calls. React Native 0.83+, `@rific/auto-paper` 0.10+, Reanimated 4+ and gesture-handler 2 or 3.
 
+`react-native-keyboard-controller` is only needed by the main entry point. An app that uses only [`FadingScrollView`](#fadingscrollview), from `@rific/scroll-view/fading`, can leave it out, and on iOS adds the module that draws the fade:
+
+```sh
+npm install @react-native-masked-view/masked-view
+```
+
 The exported Redux slice has no dependency on `@reduxjs/toolkit` - it works with RTK stores, vanilla Redux, or no Redux at all.
 
 ## Quick start
@@ -333,6 +339,39 @@ export default function SearchScreen() {
 | `debounce` | `boolean` | Debounce `onChangeText` by 500ms |
 
 **Ref methods**: `focus()`, `blur()`
+
+---
+
+### `FadingScrollView`
+
+A vertical `ScrollView` with no header or footer of its own, whose content fades to transparent at each edge while there is more to scroll past it: at the bottom until the end is reached (the cue that rows continue below a pinned footer, such as a dialog's Done button), and at the top once scrolled down (never at rest, so the first row is never dimmed). It masks the content instead of painting over it, so whatever is behind it (a blurred dialog or a solid screen, light or dark) stays one continuous surface.
+
+It has its own entry point, `@rific/scroll-view/fading`, and isn't exported from the main one. It needs no `ScrollViewProvider` and loads nothing of the header system.
+
+```tsx
+import MaskedView from '@react-native-masked-view/masked-view'
+import { FadingScrollConfigProvider, FadingScrollView } from '@rific/scroll-view/fading'
+
+// Once, at the root of the app
+<FadingScrollConfigProvider maskedView={MaskedView}>{children}</FadingScrollConfigProvider>
+
+// Anywhere below it
+<FadingScrollView>{rows}</FadingScrollView>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `fadeHeight` | `number` | `SCROLL_FADE_HEIGHT` (24) | How far in from each edge the content fades |
+| `style` | `StyleProp<ViewStyle>` | - | Goes on the outer box, so `flexGrow`/`flexShrink`/`alignSelf` work as on a plain `ScrollView` |
+| ...`ScrollViewProps` | | | Every other prop, `onScroll`/`onLayout`/`onContentSizeChange` included, reaches the `ScrollView` |
+
+How it fades on each platform:
+
+- **iOS** needs `maskedView` from `FadingScrollConfigProvider` (or `configureFadingScroll({ maskedView: MaskedView })` once at module load) and React Native's native gradient. Without it, it scrolls with no fade. The mask is redrawn on every frame the list moves, so use a plain `ScrollView` for a long or busy list.
+- **Android** uses the `ScrollView`'s own `fadingEdgeLength` and needs nothing.
+- **Web** uses a CSS `mask-image` and needs nothing.
+
+`FadingScrollConfigProvider` is startup config like [`ScrollViewConfigProvider`](#scrollviewconfigprovider), not React state: changing it later doesn't redraw lists already on screen. `getFadingScrollConfig()` reads it back.
 
 ---
 

@@ -342,6 +342,8 @@ export default function SearchScreen() {
 
 **Ref methods**: `focus()`, `blur()`
 
+The X that empties the search is auto-paper's `IconButton`, so it gives the app's press sound and haptic once [`pressables`](https://github.com/jayrdeaton/React-Native-Auto-Paper#press-feedback) is set on auto-paper's `Provider`.
+
 ---
 
 ### `FadingScrollView`

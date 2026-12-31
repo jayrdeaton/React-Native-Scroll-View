@@ -53,7 +53,7 @@ src/
   FlatList.tsx                       - drop-in RN FlatList wrapper (JS-thread scroll handler), horizontal paging dots
   SectionList.tsx                    - drop-in RN SectionList wrapper with sticky section headers (useStickyHeaders)
   CustomList.tsx                     - generic wrapper for other scrollable list components via component injection
-  PullSearch.tsx                     - pull-to-reveal search bar driven by iOS overscroll; forwardRef handle (focus/blur)
+  PullSearch.tsx                     - pull-to-reveal search bar driven by iOS overscroll; forwardRef handle (focus/blur). Its X is auto-paper's IconButton through Searchbar's `right`, since the one Searchbar draws is always Paper's and has no press feedback
   useKeyboardInset.ts                - keyboard height hook: native (iOS & Android) via react-native-keyboard-controller's useKeyboardHandler, no-op fallback on web only
   useScrollInit.ts                   - shared scroll init: header/footer measurement, remount sync, snap-back animation, chip state
   useScrollView.ts                   - public hook: progress/progressing/scrollHeight/scrollPosition/setProgress/setProgressing from context

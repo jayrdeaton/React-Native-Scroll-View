@@ -2,6 +2,7 @@ import { act, render } from '@testing-library/react'
 import React from 'react'
 import Animated from 'react-native-reanimated'
 
+import { IconButton } from '../__mocks__/auto-paper'
 import { getLastSearchbarRef } from '../__mocks__/react-native-paper'
 import { PullSearch, type PullSearchHandle } from '../PullSearch'
 import { ScrollViewContext, type ScrollViewContextType } from '../ScrollViewContext'
@@ -41,6 +42,26 @@ describe('PullSearch', () => {
     render(<PullSearch ref={ref} onChangeText={jest.fn()} onHeightChange={jest.fn()} />, { wrapper })
     expect(() => ref.current?.blur()).not.toThrow()
     expect(() => ref.current?.focus()).not.toThrow()
+  })
+
+  // Searchbar's own X is always Paper's, which has no press feedback; auto-paper's button does.
+  describe('the clear button', () => {
+    type ClearProps = { accessibilityLabel: string; disabled: boolean; onPress: () => void }
+    const clear = () => (IconButton as jest.Mock).mock.lastCall?.[0] as ClearProps
+
+    it("is auto-paper's, and empties the search", () => {
+      const onChangeText = jest.fn()
+      render(<PullSearch onChangeText={onChangeText} onHeightChange={jest.fn()} value='hello' />, { wrapper })
+      expect(clear()).toMatchObject({ accessibilityLabel: 'Clear Search', disabled: false })
+      act(() => clear().onPress())
+      expect(onChangeText).toHaveBeenLastCalledWith('')
+      expect(clear().disabled).toBe(true)
+    })
+
+    it('is off while there is nothing to clear', () => {
+      render(<PullSearch onChangeText={jest.fn()} onHeightChange={jest.fn()} />, { wrapper })
+      expect(clear().disabled).toBe(true)
+    })
   })
 
   // Regression test for the 2026-08-03 fix: this component's useAnimatedReaction read

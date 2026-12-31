@@ -15,11 +15,12 @@ export const Icon = jest.fn(() => null)
 // never exposes inputRef itself.
 let lastSearchbarRef: { blur: jest.Mock; focus: jest.Mock } | null = null
 export const getLastSearchbarRef = () => lastSearchbarRef
-export const Searchbar = React.forwardRef<{ blur: () => void; focus: () => void }, Record<string, unknown>>((_props, ref) => {
+export const Searchbar = React.forwardRef<{ blur: () => void; focus: () => void }, { right?: () => React.ReactNode }>(({ right }, ref) => {
   const stubRef = React.useRef({ blur: jest.fn(), focus: jest.fn() })
   lastSearchbarRef = stubRef.current
   React.useImperativeHandle(ref, () => stubRef.current)
-  return null
+  // The real one draws `right` in place of its own clear button.
+  return right?.() ?? null
 })
 
 const BackAction = jest.fn(() => null)

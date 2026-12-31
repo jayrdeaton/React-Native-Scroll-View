@@ -67,7 +67,7 @@
   },
   "prettier": "@infinitetoken/eslint-config/prettier",
   "devDependencies": {
-    "@infinitetoken/eslint-config": "0.2.1",
+    "@infinitetoken/eslint-config": "^0.3.0",
     "@infinitetoken/jest-config": "^0.5.2",
     "@infinitetoken/tsconfig": "^0.7.0",
     "@react-native-masked-view/masked-view": "^0.3.2",

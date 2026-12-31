@@ -182,6 +182,8 @@ Drop-in for React Native's `ScrollView`. Accepts all `ScrollViewProps` plus:
 | `ref` | `RefObject<RNScrollView>` | Forward ref to the underlying scroll view |
 | `refreshing` | `boolean` | Controlled refreshing state |
 
+A `paddingTop` or `paddingBottom` in `contentContainerStyle` (or `paddingVertical` or `padding`) is added to the space kept clear for the header and footer, on every platform. The same goes for `FlatList`, `SectionList` and `CustomList`.
+
 ---
 
 ### `FlatList`
@@ -377,7 +379,7 @@ How it fades on each platform:
 
 ## Keyboard awareness
 
-Pass `keyboardAware` to any scroll component (`ScrollView`, `FlatList`, `SectionList`, `CustomList`) to add the keyboard's height to the bottom content inset, so a focused field near the bottom of the content stays above the keyboard instead of getting hidden behind it.
+Pass `keyboardAware` to any scroll component (`ScrollView`, `FlatList`, `SectionList`, `CustomList`) to add the keyboard's height to the bottom content inset, so the end of the content can be scrolled clear of the keyboard instead of getting stuck behind it. It makes the room; it doesn't scroll to the focused field for you.
 
 ```tsx
 <ScrollViewProvider>
@@ -426,16 +428,16 @@ Three pieces make it work:
 
 ```tsx
 // app/(tabs)/_layout.tsx
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { ScrollViewChromeProvider, useScrollViewChromeReveal, useScrollViewChromeStyle } from '@rific/scroll-view'
-import { Tabs, useIsFocused } from 'expo-router'
+import { useIsFocused } from 'expo-router'
+import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const TAB_ROW = 48
 
-const TabBar = ({ navigation, state }: BottomTabBarProps) => {
+const TabBar = ({ navigateToTab, state }: BottomTabBarProps) => {
   const insets = useSafeAreaInsets()
   const chromeStyle = useScrollViewChromeStyle()
   const reveal = useScrollViewChromeReveal()
@@ -446,7 +448,7 @@ const TabBar = ({ navigation, state }: BottomTabBarProps) => {
           key={route.key}
           style={styles.tab}
           onPress={() => {
-            navigation.navigate(route.name)
+            navigateToTab(route.key)
             // Tapping the tab you're already on brings the bar back
             if (state.index === index) reveal()
           }}
@@ -462,7 +464,11 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets()
   return (
     <ScrollViewChromeProvider footprint={TAB_ROW + insets.bottom} useIsActive={useIsFocused}>
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />} />
+      {/* Declare each tab: expo-router draws nothing for one that isn't. */}
+      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
+        <Tabs.Screen name='index' />
+        <Tabs.Screen name='settings' />
+      </Tabs>
     </ScrollViewChromeProvider>
   )
 }

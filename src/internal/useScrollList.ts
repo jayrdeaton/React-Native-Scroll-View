@@ -12,7 +12,16 @@ const ZERO_OFFSET = { x: 0, y: 0 }
 
 const CHIP_SLIDE = 48
 
+// The screen's own padding on one edge. The insets are written as paddingTop and paddingBottom, which
+// would otherwise replace it. A percentage can't be added to a number, so it counts as none.
+const ownPadding = (style: StyleProp<ViewStyle>, edge: 'paddingBottom' | 'paddingTop') => {
+  const { padding, paddingVertical, [edge]: own } = StyleSheet.flatten(style) ?? {}
+  const value = own ?? paddingVertical ?? padding
+  return typeof value === 'number' ? value : 0
+}
+
 export type UseScrollListOptions = {
+  contentContainerStyle?: StyleProp<ViewStyle>
   footerFixed?: boolean
   headerFixed?: boolean
   hideUntilMeasured?: boolean
@@ -22,7 +31,7 @@ export type UseScrollListOptions = {
   style?: StyleProp<ViewStyle>
 }
 
-export function useScrollList({ footerFixed: footerFixedProp, headerFixed: headerFixedProp, hideUntilMeasured, isHorizontal, keyboardAware, pullSearchHeight, style }: UseScrollListOptions = {}) {
+export function useScrollList({ contentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, hideUntilMeasured, isHorizontal, keyboardAware, pullSearchHeight, style }: UseScrollListOptions = {}) {
   const insets = useSafeAreaInsets()
   const keyboardHeight = useKeyboardInset()
   const { chromeHosted, chromeOverhang, footerAboveKeyboard, footerHeight, footerFixed: contextFooterFixed, headerHeight, headerHeightShared, headerFixed: contextHeaderFixed, headerOffset, pullSearchHeightShared, scrollPosition, snapBackHeaderShared, tabBarHeight } = useContext(ScrollViewContext)
@@ -83,16 +92,25 @@ export function useScrollList({ footerFixed: footerFixedProp, headerFixed: heade
   }, [chromeHosted, chromeOverhang, footerAboveKeyboard, footerFixed, footerHeight, insets.bottom, tabBarHeight, headerHeight, keyboardAware, keyboardHeight])
   // Outside inset mode the same geometry is applied as content padding instead; contentInset is
   // zeroed (not omitted) so consumers' offset math - scroll-to-top targets, minHeight - stays
-  // correct in the raw 0-based coordinate space those platforms actually scroll in.
+  // correct in the raw 0-based coordinate space those platforms actually scroll in. The screen's own
+  // padding is added to it, as iOS adds an inset to it.
   const contentInset = usesContentInset ? insetGeometry : ZERO_INSET
-  const contentPadding = useMemo(() => (usesContentInset || isHorizontal ? null : { paddingBottom: insetGeometry.bottom, paddingTop: insetGeometry.top }), [insetGeometry, isHorizontal])
+  const contentPadding = useMemo(() => (usesContentInset || isHorizontal ? null : { paddingBottom: insetGeometry.bottom + ownPadding(contentContainerStyle, 'paddingBottom'), paddingTop: insetGeometry.top + ownPadding(contentContainerStyle, 'paddingTop') }), [contentContainerStyle, insetGeometry, isHorizontal])
 
   // Use hideY offset only when this component mounted with headerHeight already known (mode switch).
   // On initial load, headerHeight is null at mount so we start at showY and let useScrollInit
   // call scrollTo after the phase transition. On mode switch, headerHeight is already set so we
   // can position the FlatList at hideY atomically via contentOffset - no scrollTo needed.
   const [startedWithHeader] = useState(headerHeight !== null)
-  const insetContentOffset = useMemo(() => ({ x: 0, y: headerHeight !== null ? -headerHeight + (startedWithHeader && !isHorizontal && pullSearchHeight ? pullSearchHeight : 0) : 0 }), [headerHeight, isHorizontal, pullSearchHeight, startedWithHeader])
+  // It's only where the list starts, so it keeps the header's first measured height. A new value is an
+  // order to iOS to go there: following the header's later heights (a caption coming or going, an
+  // action of another size) sent a scrolled list back to the top with its pull search open.
+  // useScrollInit moves a list that's resting at the top along with the header instead. A horizontal
+  // list never scrolls that way, so its offset is still what follows.
+  const [firstHeaderHeight, setFirstHeaderHeight] = useState(headerHeight)
+  if (firstHeaderHeight === null && headerHeight !== null) setFirstHeaderHeight(headerHeight)
+  const startHeaderHeight = isHorizontal ? headerHeight : firstHeaderHeight
+  const insetContentOffset = useMemo(() => ({ x: 0, y: startHeaderHeight !== null ? -startHeaderHeight + (startedWithHeader && !isHorizontal && pullSearchHeight ? pullSearchHeight : 0) : 0 }), [isHorizontal, pullSearchHeight, startHeaderHeight, startedWithHeader])
   const contentOffset = usesContentInset ? insetContentOffset : ZERO_OFFSET
 
   const chipHidden = useSharedValue(1)

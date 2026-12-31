@@ -5,7 +5,7 @@ const stub = ({ children }: { children?: React.ReactNode }) => children ?? null
 const StyleSheet = {
   absoluteFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   create: <T extends object>(styles: T): T => styles,
-  flatten: (style: unknown) => style
+  flatten: (style: unknown): unknown => (Array.isArray(style) ? Object.assign({}, ...style.map((entry) => StyleSheet.flatten(entry))) : (style ?? undefined))
 }
 
 const Dimensions = {

@@ -15,7 +15,7 @@ npm run lint         # ESLint
 npm run fix          # ESLint --fix
 npm run build        # tsup, outputs CJS + ESM + types to dist/
 npm run build:watch  # tsup --watch
-npm test             # Jest (22 suites, 474 tests as of 2026-11-15 - see Testing)
+npm test             # Jest (25 suites, 501 tests as of 2026-12-31 - see Testing)
 npm run test:watch   # Jest --watchAll --coverage=false
 npm run typecheck    # tsc --noEmit
 npm run verify       # lint + test + typecheck + build, in that order
@@ -68,7 +68,7 @@ src/
     insetMode.ts                      - usesContentInset = Platform.OS === 'ios' (inset-vs-padding emulation switch)
     useScrollHandler.ts               - Reanimated UI-thread scroll handler (ScrollView/SectionList/CustomList path); hosted: gated by chromeWritable/hideable, settles to an end on drag end / momentum end
     useScrollHandlerJS.ts             - JS-thread scroll handler (FlatList path); same hosted behavior as the worklet handler
-    useScrollList.ts                  - shared list-wrapper logic: content inset/padding, chip visibility animation, keyboard inset; hosted, the base bottom reserve is chromeOverhang instead of insets.bottom
+    useScrollList.ts                  - shared list-wrapper logic: content inset/padding, chip visibility animation, keyboard inset; hosted, the base bottom reserve is chromeOverhang instead of insets.bottom. Outside inset mode the screen's own top and bottom padding is added to the reserve (2026-12-31: it used to be replaced, so on Android and the web a screen's first line sat right under the header)
     useStickyHeaders.ts               - SectionList sticky-header positioning/clip animation
     ScrollViewChip.tsx                - floating scroll-to-top/start chip (@rific/auto-paper's Chip); internal, not exported as a component
     HorizontalDots.tsx                - paging-dot overlay for horizontal FlatList
@@ -158,7 +158,7 @@ All required (no `peerDependenciesMeta` - nothing optional):
 
 - Framework: Jest (`@infinitetoken/jest-config/react-native`), jsdom environment
 - Mocks in `src/__mocks__/` for `react-native`, `react-native-reanimated`, `react-native-gesture-handler`, `react-native-keyboard-controller`, `react-native-safe-area-context`, `react-native-paper`, `@rific/auto-paper`
-- 23 suites, 482 tests (`npm run verify`, counted 2026-12-23 with `refreshControl.lists.test.tsx`; 22 and 474 on 2026-11-15 with `RefreshControl.test.tsx`; 21 and 454 on 2026-09-19 after the chrome-host work landed)
+- 25 suites, 501 tests (counted 2026-12-31 with `useScrollList.padding.test.ts`; 23 and 482 on 2026-12-23 with `refreshControl.lists.test.tsx`; 22 and 474 on 2026-11-15 with `RefreshControl.test.tsx`; 21 and 454 on 2026-09-19 after the chrome-host work landed)
 - Coverage is enforced, not just measured: `@infinitetoken/jest-config/react-native` turns `collectCoverage` on by default, so plain `npm test` (and `verify`) fails below the shared preset's `coverageThreshold.global` of 70% branches/functions/lines/statements. `jest.config.cjs` sets **no** `coverageThreshold` override - it only passes `moduleNameMapper` (the seven mocks) and `setupFilesAfterEnv`, and git history shows it never carried one. (An earlier revision of this file claimed a lowered `{ branches: 55, functions: 63, lines: 77, statements: 74 }` floor; that override doesn't exist and must not be assumed.) `coverage/` is gitignored, and its `coverage-summary.json` is a stale leftover from 2026-08-30, not written by the current reporters (`text`, `lcov`, `html`) - don't read numbers from it.
 - Coverage snapshot, 2026-09-19 (same run as the counts above): 92.14% statements / 83.89% branches / 80.45% functions / 93.11% lines, above the 70 floor on all four. Weakest spots then: `FlatList.tsx` (~76% stmts / ~57% branches / ~61% functions) and `SectionList.tsx` (~70% / ~51% / ~48%); the chrome-host files (`ScrollViewChromeProvider.tsx`, `ChromeRegistrar.tsx`, `chrome.ts`, `useScrollViewChrome.ts`) and both scroll handlers were at 100% statements. The old note that `useScrollHandler.ts` was "effectively untested" and that `ScrollViewSettingsProvider.tsx`/`useScrollViewSettings.ts`/`internal/FAB.tsx`/`redux/scrollViewSlice.ts` had zero coverage no longer holds - each has its own suite now.
 

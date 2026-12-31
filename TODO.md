@@ -2,11 +2,11 @@
 
 ## Finish moving `FadingScrollView` here from auto-paper (decided 2026-12-30)
 
-The code is moved in scroll-view, auto-paper, hud, profile, shell and both starters, which were checked against packed copies of each other. Their `package.json` ranges name versions that aren't published yet, so `npm install` fails in them until the releases are out.
+The code is moved in scroll-view, auto-paper, hud, profile, shell and both starters, which were checked against packed copies of each other. Out on 2026-12-30: scroll-view 1.3.0, auto-paper 0.20.0 and hud 0.56.0. `npm install` fails in Tastic-Starter until profile 0.38.0 is out.
 
-1. Release in this order, running `npm install` in each repo once the ones before it are on npm: scroll-view 1.3.0, auto-paper 0.20.0, then profile 0.38.0 and hud 0.56.0 (each is a dev dependency of the other, at its published version), then shell 0.50.0. Then the starters.
-2. Change the imports in the apps that use it directly when each moves to these versions: AlphaTastic, CardTastic, HexFleet, HowBig and TableTastic.
-3. Apps that pass `maskedView` to auto-paper's `Provider` hand it to `FadingScrollConfigProvider` instead, or drop it if they never use the fade: HexFleet, DistantCousins, PickTastic, Sol13, and AlphaTastic's test providers. The other games get it from shell.
+1. Release what's left in this order, running `npm install` in each repo once the ones before it are on npm: profile 0.38.0, then shell 0.50.0. Then the starters. An app on profile 0.37.0 stays on auto-paper 0.19 until then: that profile still takes `FadingScrollView` from auto-paper.
+2. Change the imports in the apps that use it directly when each moves to these versions: AlphaTastic, CardTastic, HexFleet and TableTastic (HowBig and Family-Globe are done).
+3. Apps that pass `maskedView` to auto-paper's `Provider` hand it to `FadingScrollConfigProvider` instead, or drop it if they never use the fade: HexFleet, PickTastic, Sol13, and AlphaTastic's test providers (DistantCousins is done). The other games get it from shell.
 4. Every game on hud, profile or shell adds `@rific/scroll-view` to its dependencies when it takes those versions.
 
 ## Move off gesture-handler's deprecated `Gesture` builder

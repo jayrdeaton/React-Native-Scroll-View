@@ -253,3 +253,73 @@ describe('useScrollInit pull-search snap', () => {
     unmount()
   })
 })
+
+// The header can change height after it was first measured: a caption, or an action of another size.
+describe('useScrollInit when the header changes height', () => {
+  const TALLER = 96
+  const showY = -HEADER_HEIGHT
+  const hideY = -HEADER_HEIGHT + PULL_SEARCH_HEIGHT
+
+  const renderAt = (position: number, { isHorizontal, pullSearchHeight }: { isHorizontal?: boolean; pullSearchHeight?: number } = {}) => {
+    const scrollTo = jest.fn()
+    const scrollPosition = { value: 0 }
+    let contextValue = { ...buildContextValue(null), scrollPosition } as unknown as ScrollViewContextType
+    const wrapper = ({ children }: { children: React.ReactNode }) => React.createElement(ScrollViewContext.Provider, { value: contextValue }, children)
+    const rendered = renderHook(() => useScrollInit({ isHorizontal, pullSearchHeight, scrollTo }), { wrapper })
+    const setHeader = (headerHeight: number | null) =>
+      act(() => {
+        contextValue = { ...buildContextValue(headerHeight), scrollPosition } as unknown as ScrollViewContextType
+        rendered.rerender()
+      })
+    setHeader(HEADER_HEIGHT)
+    scrollPosition.value = position
+    scrollTo.mockClear()
+    return { scrollPosition, scrollTo, setHeader, unmount: rendered.unmount }
+  }
+
+  it('moves a list at rest along with it', () => {
+    const { scrollPosition, scrollTo, setHeader, unmount } = renderAt(showY)
+    setHeader(TALLER)
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo).toHaveBeenCalledWith(-TALLER, false)
+    expect(scrollPosition.value).toBe(-TALLER)
+    unmount()
+  })
+
+  it('keeps the pull search closed when it was closed, and open when it was open', () => {
+    const closed = renderAt(hideY, { pullSearchHeight: PULL_SEARCH_HEIGHT })
+    closed.setHeader(TALLER)
+    expect(closed.scrollTo).toHaveBeenCalledWith(-TALLER + PULL_SEARCH_HEIGHT, false)
+    closed.unmount()
+
+    const open = renderAt(showY, { pullSearchHeight: PULL_SEARCH_HEIGHT })
+    open.setHeader(TALLER)
+    expect(open.scrollTo).toHaveBeenCalledWith(-TALLER, false)
+    open.unmount()
+  })
+
+  it('leaves a scrolled list where it is', () => {
+    const { scrollPosition, scrollTo, setHeader, unmount } = renderAt(300, { pullSearchHeight: PULL_SEARCH_HEIGHT })
+    setHeader(TALLER)
+    setHeader(HEADER_HEIGHT)
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(scrollPosition.value).toBe(300)
+    unmount()
+  })
+
+  it('measures from the last height the header had, when it goes and comes back', () => {
+    const { scrollTo, setHeader, unmount } = renderAt(showY)
+    setHeader(null)
+    expect(scrollTo).not.toHaveBeenCalled()
+    setHeader(TALLER)
+    expect(scrollTo).toHaveBeenCalledWith(-TALLER, false)
+    unmount()
+  })
+
+  it("leaves a horizontal list alone, whose position isn't on this axis", () => {
+    const { scrollTo, setHeader, unmount } = renderAt(0, { isHorizontal: true })
+    setHeader(TALLER)
+    expect(scrollTo).not.toHaveBeenCalled()
+    unmount()
+  })
+})

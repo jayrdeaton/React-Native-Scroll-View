@@ -32,7 +32,7 @@ const ScrollViewInner = ({ chipProps, chipThreshold, children, contentContainerS
   const scrollView = useRef<ScrollViewRef>(null)
   const isHorizontal = horizontal === true
 
-  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
+  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
   const { listGeneration, onListUnmount } = useContext(ScrollViewContext)
   // -1 never matches a real generation (starts at 0, only increments) - the runOnUI call below
   // corrects it before any scroll event could observe the placeholder.
@@ -78,6 +78,7 @@ const ScrollViewInner = ({ chipProps, chipThreshold, children, contentContainerS
   }, [])
 
   const { handleMomentumScrollEnd, handleScrollBeginDrag, handleScrollEndDrag } = useScrollInit({
+    isHorizontal,
     onMomentumScrollEnd: externalMomentumScrollEnd,
     onScrollBeginDrag: externalScrollBeginDrag,
     onScrollEndDrag: externalScrollEndDrag,

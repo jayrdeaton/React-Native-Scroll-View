@@ -79,7 +79,7 @@ const FlatListInner = <T,>({ chipProps, chipThreshold, columnWrapperStyle, conte
     [cols, columnWrapperStyle, renderItem]
   )
 
-  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
+  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
   const { jsListGeneration, onJsListUnmount } = useContext(ScrollViewContext)
   // Plain ref, not a SharedValue: see the comment on ScrollViewContextType.jsListGeneration for why.
   const capturedGeneration = useRef(jsListGeneration.current)
@@ -101,6 +101,7 @@ const FlatListInner = <T,>({ chipProps, chipThreshold, columnWrapperStyle, conte
     pullSearchMinHeight,
     remountTarget
   } = useScrollInit({
+    isHorizontal,
     listHeaderComponent: externalListHeaderComponent,
     onMomentumScrollEnd: externalMomentumScrollEnd,
     onRefresh: pullSearchHeight ? onRefresh : undefined,

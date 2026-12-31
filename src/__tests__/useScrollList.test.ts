@@ -222,3 +222,36 @@ describe('useScrollList bottom inset without a chrome host', () => {
     expect(result.current.contentInset.bottom).toBe(KEYBOARD_HEIGHT + 20)
   })
 })
+
+// contentOffset is where the list starts. Each new value sends iOS there, so it can't follow the header.
+describe('useScrollList contentOffset', () => {
+  const renderHeaders = (isHorizontal?: boolean) => {
+    let contextValue = buildContextValue({ headerHeight: null })
+    const wrapper = ({ children }: { children: React.ReactNode }) => React.createElement(ScrollViewContext.Provider, { value: contextValue }, children)
+    const rendered = renderHook(() => useScrollList({ isHorizontal }), { wrapper })
+    const setHeader = (headerHeight: number) =>
+      act(() => {
+        contextValue = buildContextValue({ headerHeight })
+        rendered.rerender()
+      })
+    return { ...rendered, setHeader }
+  }
+
+  it("starts under the header's first measured height, then stays the same value", () => {
+    const { result, setHeader } = renderHeaders()
+    expect(result.current.contentOffset).toEqual({ x: 0, y: 0 })
+    setHeader(80)
+    const first = result.current.contentOffset
+    expect(first).toEqual({ x: 0, y: -80 })
+    setHeader(96)
+    expect(result.current.contentOffset).toBe(first)
+    expect(result.current.contentInset.top).toBe(96)
+  })
+
+  it('follows the header in a horizontal list', () => {
+    const { result, setHeader } = renderHeaders(true)
+    setHeader(80)
+    setHeader(96)
+    expect(result.current.contentOffset).toEqual({ x: 0, y: -96 })
+  })
+})

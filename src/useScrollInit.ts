@@ -5,6 +5,7 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { usesContentInset } from './internal/insetMode'
 import { ScrollViewContext } from './ScrollViewContext'
 
+const HEADER_REST_TOLERANCE = 1
 const REMOUNT_SYNC_MAX_ATTEMPTS = 8
 const REMOUNT_SYNC_TOLERANCE = 1
 const REMOUNT_SYNC_FALLBACK_MS = 500
@@ -19,6 +20,7 @@ const SNAP_VERIFY_INITIAL_DELAY_MS = 400
 const SNAP_VERIFY_RETRY_DELAY_MS = 150
 
 export type UseScrollInitOptions = {
+  isHorizontal?: boolean
   listHeaderComponent?: ComponentType<object> | ReactElement | null
   onMomentumScrollEnd?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void
   onRefresh?: () => Promise<void> | void
@@ -42,7 +44,7 @@ export type UseScrollInitResult = {
   scrollReady: boolean
 }
 
-export function useScrollInit({ listHeaderComponent, onMomentumScrollEnd: externalMomentumScrollEnd, onRefresh, onScrollBeginDrag: externalScrollBeginDrag, onScrollEndDrag: externalScrollEndDrag, pullSearchHeight: pullSearchHeightProp, scrollTo }: UseScrollInitOptions): UseScrollInitResult {
+export function useScrollInit({ isHorizontal, listHeaderComponent, onMomentumScrollEnd: externalMomentumScrollEnd, onRefresh, onScrollBeginDrag: externalScrollBeginDrag, onScrollEndDrag: externalScrollEndDrag, pullSearchHeight: pullSearchHeightProp, scrollTo }: UseScrollInitOptions): UseScrollInitResult {
   const { headerHeight, scrollPosition, setProgressing } = useContext(ScrollViewContext)
   // Pull-search rides iOS overscroll physics; outside inset mode it never engages.
   const pullSearchHeight = usesContentInset ? pullSearchHeightProp : undefined
@@ -169,6 +171,26 @@ export function useScrollInit({ listHeaderComponent, onMomentumScrollEnd: extern
     scrollPosition.value = -headerHeight + pullSearchHeight
     setPhase('ready')
   }, [phase, headerHeight, pullSearchHeight, scrollPosition])
+
+  // The header can change height after it was first measured. A list resting at the top moves with it,
+  // its pull search as open or as closed as it was; one that has been scrolled stays where it is.
+  // Outside inset mode the list's own padding already moves the content, so only the inset-space
+  // position needs correcting, or the header would read as scrolled by the difference.
+  const lastHeaderHeight = useRef(headerHeight)
+  useLayoutEffect(() => {
+    const previous = lastHeaderHeight.current
+    if (headerHeight === null) return
+    lastHeaderHeight.current = headerHeight
+    if (isHorizontal || previous === null || previous === headerHeight) return
+    const moved = scrollPosition.value + previous - headerHeight
+    if (!usesContentInset) {
+      scrollPosition.value = moved
+      return
+    }
+    if (scrollPosition.value > -previous + (pullSearchHeight ?? 0) + HEADER_REST_TOLERANCE) return
+    scrollPosition.value = moved
+    scrollTo(moved, false)
+  }, [headerHeight, isHorizontal, pullSearchHeight, scrollPosition, scrollTo])
 
   // Effect A applies ONLY on an actual remount (remountTarget !== null - this instance mounted with
   // headerHeight already known, e.g. a key-forced remount elsewhere in the tree). It syncs

@@ -52,11 +52,10 @@ const renderList = (contextOverrides: Partial<ScrollViewContextType>, keyboardAw
 // Drives useKeyboardInset's internal state the same way a real keyboard-show event would, by
 // invoking the onMove handler this hook registered via useKeyboardHandler - see PullSearch.test.tsx
 // for the same pattern applied to onLayout.
-const openKeyboard = (height: number) => {
-  const handlerMock = useKeyboardHandler as jest.Mock
-  const { onMove } = handlerMock.mock.calls[handlerMock.mock.calls.length - 1][0]
-  act(() => onMove({ height }))
-}
+const lastHandler = (event: 'onMove' | 'onStart') => (useKeyboardHandler as jest.Mock).mock.calls.map(([handlers]) => handlers[event]).findLast(Boolean)
+const openKeyboard = (height: number) => act(() => lastHandler('onMove')({ height }))
+// What useKeyboardTarget hears first: where the keyboard is going, before it has moved.
+const startKeyboard = (height: number) => act(() => lastHandler('onStart')({ height }))
 
 describe('useScrollList bottom inset with a fixed footer', () => {
   it('ignores the keyboard entirely when keyboardAware is false', () => {
@@ -253,5 +252,60 @@ describe('useScrollList contentOffset', () => {
     setHeader(80)
     setHeader(96)
     expect(result.current.contentOffset).toEqual({ x: 0, y: -96 })
+  })
+})
+
+// The room is all there before the keyboard moves, so the list can scroll into it straight away.
+describe('useScrollList as the keyboard starts to open', () => {
+  const WINDOW_HEIGHT = 844
+
+  it('makes the whole room at once, then hands over to the keyboard as it closes', () => {
+    const { result } = renderList({}, true)
+    startKeyboard(KEYBOARD_HEIGHT)
+    expect(result.current.contentInset.bottom).toBe(KEYBOARD_HEIGHT)
+    openKeyboard(100)
+    expect(result.current.contentInset.bottom).toBe(KEYBOARD_HEIGHT)
+    openKeyboard(KEYBOARD_HEIGHT)
+    startKeyboard(0)
+    expect(result.current.contentInset.bottom).toBe(KEYBOARD_HEIGHT)
+    openKeyboard(100)
+    expect(result.current.contentInset.bottom).toBe(100)
+    openKeyboard(0)
+    expect(result.current.contentInset.bottom).toBe(FOOTER_HEIGHT)
+  })
+
+  it('makes none without keyboardAware', () => {
+    const { result } = renderList({}, false)
+    startKeyboard(KEYBOARD_HEIGHT)
+    expect(result.current.contentInset.bottom).toBe(FOOTER_HEIGHT)
+    expect(result.current.focusedField).toBeNull()
+  })
+
+  it('makes room for a floating footer at the height it will grow to, without the safe area it drops', () => {
+    const { result } = renderList({ footerAboveKeyboard: true }, true)
+    startKeyboard(KEYBOARD_HEIGHT)
+    const floated = FOOTER_HEIGHT - SAFE_AREA_BOTTOM + KEYBOARD_HEIGHT
+    expect(result.current.contentInset.bottom).toBe(floated)
+    expect(result.current.coveredFrom).toBe(WINDOW_HEIGHT - floated)
+  })
+
+  it('makes room for the keyboard alone when there is no footer to float', () => {
+    const { result } = renderList({ footerAboveKeyboard: true, footerHeight: null }, true)
+    startKeyboard(KEYBOARD_HEIGHT)
+    expect(result.current.contentInset.bottom).toBe(KEYBOARD_HEIGHT)
+    expect(result.current.coveredFrom).toBe(WINDOW_HEIGHT - KEYBOARD_HEIGHT)
+  })
+
+  it("counts a tab bar as covered by the keyboard, though the list's room still adds it", () => {
+    const { result } = renderList({ tabBarHeight: 80 }, true)
+    startKeyboard(KEYBOARD_HEIGHT)
+    expect(result.current.contentInset.bottom).toBe(KEYBOARD_HEIGHT + 80)
+    expect(result.current.coveredFrom).toBe(WINDOW_HEIGHT - KEYBOARD_HEIGHT)
+  })
+
+  it('counts a footer and tab bar taller than the keyboard, as with a hardware one', () => {
+    const { result } = renderList({ tabBarHeight: 80 }, true)
+    startKeyboard(50)
+    expect(result.current.coveredFrom).toBe(WINDOW_HEIGHT - FOOTER_HEIGHT - 80)
   })
 })

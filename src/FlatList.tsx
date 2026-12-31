@@ -5,6 +5,7 @@ import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture
 import { HorizontalDots } from './internal/HorizontalDots'
 import { RefreshControl } from './internal/RefreshControl'
 import { type ChipProps, ScrollViewChip } from './internal/ScrollViewChip'
+import { useRevealField } from './internal/useRevealField'
 import { useScrollHandlerJS } from './internal/useScrollHandlerJS'
 import { useScrollList } from './internal/useScrollList'
 import { ScrollViewContext } from './ScrollViewContext'
@@ -79,7 +80,7 @@ const FlatListInner = <T,>({ chipProps, chipThreshold, columnWrapperStyle, conte
     [cols, columnWrapperStyle, renderItem]
   )
 
-  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
+  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, coveredFrom, focusedField, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
   const { jsListGeneration, onJsListUnmount } = useContext(ScrollViewContext)
   // Plain ref, not a SharedValue: see the comment on ScrollViewContextType.jsListGeneration for why.
   const capturedGeneration = useRef(jsListGeneration.current)
@@ -99,6 +100,7 @@ const FlatListInner = <T,>({ chipProps, chipThreshold, columnWrapperStyle, conte
     handleScrollEndDrag,
     hiddenHeader,
     pullSearchMinHeight,
+    releaseScroll,
     remountTarget
   } = useScrollInit({
     isHorizontal,
@@ -110,6 +112,9 @@ const FlatListInner = <T,>({ chipProps, chipThreshold, columnWrapperStyle, conte
     pullSearchHeight,
     scrollTo
   })
+
+  const getScrollNode = useCallback(() => scrollView.current?.getScrollableNode(), [])
+  useRevealField({ coveredFrom, field: focusedField, getScrollNode, pullSearchHeight, releaseScroll, scrollTo })
 
   const activeListHeader = useMemo(() => {
     if (!renderFilters) return pullSearchHeader

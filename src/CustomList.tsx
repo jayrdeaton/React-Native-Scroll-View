@@ -1,16 +1,17 @@
 import { type ComponentType, memo, type ReactElement, type ReactNode, type RefObject, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
-import { Dimensions, type NativeScrollEvent, type NativeSyntheticEvent, Platform, type StyleProp, View, type ViewStyle } from 'react-native'
+import { Dimensions, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, Platform, type StyleProp, View, type ViewStyle } from 'react-native'
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import { runOnUI, useSharedValue } from 'react-native-reanimated'
 
 import { RefreshControl } from './internal/RefreshControl'
 import { type ChipProps, ScrollViewChip } from './internal/ScrollViewChip'
+import { useRevealField } from './internal/useRevealField'
 import { useScrollHandler } from './internal/useScrollHandler'
 import { useScrollList } from './internal/useScrollList'
 import { ScrollViewContext } from './ScrollViewContext'
 import { useScrollInit } from './useScrollInit'
 
-type ScrollToOffsetRef = { scrollToOffset: (params: { animated?: boolean; offset: number }) => void }
+type ScrollToOffsetRef = { getScrollableNode?: () => unknown; scrollToOffset: (params: { animated?: boolean; offset: number }) => void }
 
 export type CustomListProps<P extends object> = Omit<P, 'contentInset' | 'contentOffset' | 'onScroll' | 'refreshControl' | 'scrollEventThrottle'> & {
   chipProps?: ChipProps
@@ -34,9 +35,9 @@ export type CustomListProps<P extends object> = Omit<P, 'contentInset' | 'conten
 
 const CustomListInner = <P extends object>({ chipProps, chipThreshold, component: List, renderFilters, footerFixed: footerFixedProp, gesture, headerFixed: headerFixedProp, keyboardAware, onChipPress, onMomentumScrollEnd: externalMomentumScrollEnd, onRefresh, onScrollBeginDrag: externalScrollBeginDrag, onScrollEndDrag: externalScrollEndDrag, pullSearchHeight, refreshing, scrollRef, style, ...props }: CustomListProps<P>) => {
   // Intercept ListHeaderComponent so useScrollInit can apply the same 2-phase measurement as FlatList.
-  const { ListHeaderComponent: listHeaderComponent, contentContainerStyle: externalContentContainerStyle, ...restProps } = props as Record<string, unknown>
+  const { ListHeaderComponent: listHeaderComponent, contentContainerStyle: externalContentContainerStyle, onLayout: externalLayout, ...restProps } = props as Record<string, unknown>
 
-  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle as StyleProp<ViewStyle>, footerFixed: footerFixedProp, headerFixed: headerFixedProp, keyboardAware, pullSearchHeight, style })
+  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, coveredFrom, focusedField, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle as StyleProp<ViewStyle>, footerFixed: footerFixedProp, headerFixed: headerFixedProp, keyboardAware, pullSearchHeight, style })
   const { listGeneration, onListUnmount } = useContext(ScrollViewContext)
   // -1 never matches a real generation (starts at 0, only increments) - the runOnUI call below
   // corrects it before any scroll event could observe the placeholder.
@@ -93,6 +94,7 @@ const CustomListInner = <P extends object>({ chipProps, chipThreshold, component
     onRemountSyncRetry,
     onRemountSynced,
     pullSearchMinHeight,
+    releaseScroll,
     remountSyncTarget
   } = useScrollInit({
     listHeaderComponent: listHeaderComponent as ComponentType<object> | ReactElement | null | undefined,
@@ -103,6 +105,23 @@ const CustomListInner = <P extends object>({ chipProps, chipThreshold, component
     pullSearchHeight,
     scrollTo
   })
+
+  // The list's native scroll view, which a focused field says it's in. A component whose ref only has
+  // scrollToOffset can't be asked, but one that hands its props to a scroll view hands it onLayout too,
+  // and the event carries the tag.
+  const layoutNode = useRef<number | null>(null)
+  const handleLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      layoutNode.current = (e.nativeEvent as { target?: number | null }).target ?? null
+      ;(externalLayout as ((e: LayoutChangeEvent) => void) | undefined)?.(e)
+    },
+    [externalLayout]
+  )
+  const getScrollNode = useCallback(() => {
+    const node = scrollViewInternal.current?.getScrollableNode?.()
+    return typeof node === 'number' ? node : layoutNode.current
+  }, [])
+  useRevealField({ coveredFrom, field: focusedField, getScrollNode, pullSearchHeight, releaseScroll, scrollTo })
 
   const activeListHeader = useMemo(() => {
     if (!renderFilters) return pullSearchHeader
@@ -135,6 +154,7 @@ const CustomListInner = <P extends object>({ chipProps, chipThreshold, component
     contentInset: typeof contentInset
     contentOffset: typeof contentOffset
     ListHeaderComponent?: unknown
+    onLayout: typeof handleLayout
     onMomentumScrollEnd: typeof handleMomentumScrollEnd
     onScroll: typeof onScroll
     onScrollBeginDrag: typeof handleScrollBeginDrag
@@ -147,7 +167,7 @@ const CustomListInner = <P extends object>({ chipProps, chipThreshold, component
 
   const content = (
     <View style={containerStyle}>
-      <TypedList {...restProps} contentContainerStyle={contentContainerStyle} contentInset={contentInset} contentOffset={contentOffset} ListHeaderComponent={activeListHeader} onMomentumScrollEnd={handleMomentumScrollEnd} onScroll={onScroll} onScrollBeginDrag={handleScrollBeginDrag} onScrollEndDrag={handleScrollEndDrag} ref={handleRef} refreshControl={refreshControl} scrollEventThrottle={16} />
+      <TypedList {...restProps} contentContainerStyle={contentContainerStyle} contentInset={contentInset} contentOffset={contentOffset} ListHeaderComponent={activeListHeader} onLayout={handleLayout} onMomentumScrollEnd={handleMomentumScrollEnd} onScroll={onScroll} onScrollBeginDrag={handleScrollBeginDrag} onScrollEndDrag={handleScrollEndDrag} ref={handleRef} refreshControl={refreshControl} scrollEventThrottle={16} />
       {hiddenHeader && (
         <View pointerEvents='none' style={styles.measureContainer}>
           {hiddenHeader}

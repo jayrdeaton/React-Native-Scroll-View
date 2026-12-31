@@ -5,6 +5,7 @@ import Animated, { runOnUI, useSharedValue } from 'react-native-reanimated'
 
 import { RefreshControl } from './internal/RefreshControl'
 import { type ChipProps, ScrollViewChip } from './internal/ScrollViewChip'
+import { useRevealField } from './internal/useRevealField'
 import { useScrollHandler } from './internal/useScrollHandler'
 import { useScrollList } from './internal/useScrollList'
 import { ScrollViewContext } from './ScrollViewContext'
@@ -32,7 +33,7 @@ const ScrollViewInner = ({ chipProps, chipThreshold, children, contentContainerS
   const scrollView = useRef<ScrollViewRef>(null)
   const isHorizontal = horizontal === true
 
-  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
+  const { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, coveredFrom, focusedField, footerFixed, headerFixed } = useScrollList({ contentContainerStyle: externalContentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, isHorizontal, keyboardAware, pullSearchHeight, style })
   const { listGeneration, onListUnmount } = useContext(ScrollViewContext)
   // -1 never matches a real generation (starts at 0, only increments) - the runOnUI call below
   // corrects it before any scroll event could observe the placeholder.
@@ -77,7 +78,7 @@ const ScrollViewInner = ({ chipProps, chipThreshold, children, contentContainerS
     scrollView.current?.scrollTo({ y: offset, animated })
   }, [])
 
-  const { handleMomentumScrollEnd, handleScrollBeginDrag, handleScrollEndDrag } = useScrollInit({
+  const { handleMomentumScrollEnd, handleScrollBeginDrag, handleScrollEndDrag, releaseScroll } = useScrollInit({
     isHorizontal,
     onMomentumScrollEnd: externalMomentumScrollEnd,
     onScrollBeginDrag: externalScrollBeginDrag,
@@ -85,6 +86,9 @@ const ScrollViewInner = ({ chipProps, chipThreshold, children, contentContainerS
     pullSearchHeight,
     scrollTo
   })
+
+  const getScrollNode = useCallback(() => scrollView.current?.getScrollableNode(), [])
+  useRevealField({ coveredFrom, field: focusedField, getScrollNode, pullSearchHeight, releaseScroll, scrollTo })
 
   const handleScroll = useScrollHandler({ capturedGeneration, chipHidden, chipThreshold, footerFixed, headerFixed, isHorizontal, listGeneration })
 

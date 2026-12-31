@@ -175,7 +175,7 @@ Drop-in for React Native's `ScrollView`. Accepts all `ScrollViewProps` plus:
 | `footerFixed` | `boolean` | Pin footer for this scroll view; overrides provider |
 | `gesture` | `GestureType` | Compose with an external RNGH gesture |
 | `headerFixed` | `boolean` | Pin header for this scroll view; overrides provider |
-| `keyboardAware` | `boolean` | Add keyboard height to bottom content inset |
+| `keyboardAware` | `boolean` | Make room for the keyboard, and scroll a focused field clear of it: see [Keyboard awareness](#keyboard-awareness) |
 | `onChipPress` | `() => void` | Additional callback fired when the chip is pressed |
 | `onRefresh` | `() => void` | Enables pull-to-refresh |
 | `pullSearchHeight` | `number` | Reserve space above content for `PullSearch` |
@@ -197,7 +197,7 @@ Drop-in for React Native's `FlatList`. Accepts all `FlatListProps<T>` plus:
 | `footerFixed` | `boolean` | Pin footer for this list; overrides provider |
 | `gesture` | `GestureType` | Compose with an external RNGH gesture |
 | `headerFixed` | `boolean` | Pin header for this list; overrides provider |
-| `keyboardAware` | `boolean` | Add keyboard height to bottom content inset |
+| `keyboardAware` | `boolean` | Make room for the keyboard, and scroll a focused field clear of it: see [Keyboard awareness](#keyboard-awareness) |
 | `onChipPress` | `() => void` | Additional callback fired when the chip is pressed |
 | `onRefresh` | `() => Promise<void> \| void` | Enables pull-to-refresh |
 | `pullSearchHeight` | `number` | Reserve space above content for `PullSearch` |
@@ -245,7 +245,7 @@ import { CustomList } from '@rific/scroll-view'
 | `footerFixed` | `boolean` | Pin footer; overrides provider |
 | `gesture` | `GestureType` | Compose with an external RNGH gesture |
 | `headerFixed` | `boolean` | Pin header; overrides provider |
-| `keyboardAware` | `boolean` | Add keyboard height to bottom content inset |
+| `keyboardAware` | `boolean` | Make room for the keyboard, and scroll a focused field clear of it: see [Keyboard awareness](#keyboard-awareness) |
 | `onChipPress` | `() => void` | Additional callback fired when the chip is pressed |
 | `onScrollBeginDrag`, `onScrollEndDrag`, `onMomentumScrollEnd` | `(e: NativeSyntheticEvent<NativeScrollEvent>) => void` | Called after the list's own handlers for these events (which settle `PullSearch` open or closed), so yours still run |
 | `onRefresh` | `() => Promise<void> \| void` | Enables pull-to-refresh |
@@ -379,7 +379,7 @@ How it fades on each platform:
 
 ## Keyboard awareness
 
-Pass `keyboardAware` to any scroll component (`ScrollView`, `FlatList`, `SectionList`, `CustomList`) to add the keyboard's height to the bottom content inset, so the end of the content can be scrolled clear of the keyboard instead of getting stuck behind it. It makes the room; it doesn't scroll to the focused field for you.
+Pass `keyboardAware` to any scroll component (`ScrollView`, `FlatList`, `SectionList`, `CustomList`). It adds the keyboard's height to the bottom content inset, so the end of the content can be scrolled clear of the keyboard, and when a text field is focused that the keyboard would cover, it scrolls the page until the field sits just above the keyboard. Moving to another field with the keyboard already open does the same.
 
 ```tsx
 <ScrollViewProvider>
@@ -390,6 +390,13 @@ Pass `keyboardAware` to any scroll component (`ScrollView`, `FlatList`, `Section
   </ScrollView>
 </ScrollViewProvider>
 ```
+
+- A field that's already in view doesn't move the page.
+- Only the list holding the field scrolls. Other screens' lists stay mounted, and stay where they are. A field in a dialog or a modal isn't in the list, even one opened from a row.
+- With `footerAboveKeyboard` (below), the field stops above the footer instead.
+- A field taller than the space left stops with its top under the header.
+- Horizontal lists don't do it.
+- In `CustomList`, the component either has `getScrollableNode()` on its ref, as React Native's lists and FlashList do, or passes `onLayout` on to its scroll view, as one that spreads its props does.
 
 By default, a fixed `ScrollViewFooter` doesn't follow the keyboard - it stays pinned to the screen bottom and the keyboard simply covers it. If the footer holds something the user needs while typing (a submit button, say), set `footerAboveKeyboard` on `ScrollViewProvider` so the footer floats above the keyboard instead, reachable without dismissing it first:
 

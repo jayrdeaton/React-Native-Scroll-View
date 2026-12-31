@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ScrollViewContext } from '../ScrollViewContext'
 import { useKeyboardInset } from '../useKeyboardInset'
 import { usesContentInset } from './insetMode'
+import { useKeyboardTarget } from './useKeyboardTarget'
 
 const ZERO_INSET = { bottom: 0, top: 0 }
 const ZERO_OFFSET = { x: 0, y: 0 }
@@ -34,6 +35,7 @@ export type UseScrollListOptions = {
 export function useScrollList({ contentContainerStyle, footerFixed: footerFixedProp, headerFixed: headerFixedProp, hideUntilMeasured, isHorizontal, keyboardAware, pullSearchHeight, style }: UseScrollListOptions = {}) {
   const insets = useSafeAreaInsets()
   const keyboardHeight = useKeyboardInset()
+  const keyboard = useKeyboardTarget()
   const { chromeHosted, chromeOverhang, footerAboveKeyboard, footerHeight, footerFixed: contextFooterFixed, headerHeight, headerHeightShared, headerFixed: contextHeaderFixed, headerOffset, pullSearchHeightShared, scrollPosition, snapBackHeaderShared, tabBarHeight } = useContext(ScrollViewContext)
 
   const headerFixed = isHorizontal ? true : (headerFixedProp ?? contextHeaderFixed)
@@ -83,13 +85,29 @@ export function useScrollList({ contentContainerStyle, footerFixed: footerFixedP
   //
   // A hosted, keyboard-floating footer pins itself at max(footprint - keyboardHeight, 0) instead of
   // the full footprint (see ScrollViewFooter), so the bar reserve shrinks the same way.
+  //
+  // keyboardTarget is the height the keyboard is opening to, known before it moves. The whole room for it
+  // is made at once, so a focused field near the end can be scrolled to while the keyboard is still
+  // rising (see useRevealField). On the way down it's 0, and the room follows keyboardHeight as it closes.
+  // A floating footer's height for it is worked out from its height at rest, growing the same way
+  // ScrollViewFooter does: by the keyboard, less the bottom padding it drops.
+  const baseReserve = chromeHosted ? chromeOverhang : insets.bottom
+  const footerFloats = footerFixed && footerAboveKeyboard && !!footerHeight
+  const keyboardTarget = keyboardAware ? keyboard.height : 0
+  const [restingFooterHeight, setRestingFooterHeight] = useState(footerHeight)
+  if (keyboardHeight === 0 && keyboard.height === 0 && restingFooterHeight !== footerHeight) setRestingFooterHeight(footerHeight)
+  const floatedFooterHeight = footerFloats && keyboardTarget > 0 ? (restingFooterHeight ?? 0) + Math.max(keyboardTarget - baseReserve, 0) : 0
+  const footerReserve = chromeHosted ? Math.max(footerHeight ?? 0, baseReserve) : footerFixed ? footerHeight || baseReserve : baseReserve
   const insetGeometry = useMemo(() => {
-    const baseReserve = chromeHosted ? chromeOverhang : insets.bottom
-    const footerReserve = chromeHosted ? Math.max(footerHeight ?? 0, baseReserve) : footerFixed ? footerHeight || baseReserve : baseReserve
-    const barReserve = chromeHosted && footerFixed && footerAboveKeyboard ? Math.max(tabBarHeight - keyboardHeight, 0) : tabBarHeight
-    const bottom = (!keyboardAware || (footerFixed && footerAboveKeyboard) ? footerReserve : Math.max(footerReserve, keyboardHeight)) + barReserve
+    const barReserve = chromeHosted && footerFloats ? Math.max(tabBarHeight - Math.max(keyboardHeight, keyboardTarget), 0) : tabBarHeight
+    const bottom = (footerFloats ? Math.max(footerReserve, floatedFooterHeight) : keyboardAware ? Math.max(footerReserve, keyboardHeight, keyboardTarget) : footerReserve) + barReserve
     return { bottom, top: headerHeight ?? 0 }
-  }, [chromeHosted, chromeOverhang, footerAboveKeyboard, footerFixed, footerHeight, insets.bottom, tabBarHeight, headerHeight, keyboardAware, keyboardHeight])
+  }, [chromeHosted, floatedFooterHeight, footerFloats, footerReserve, headerHeight, keyboardAware, keyboardHeight, keyboardTarget, tabBarHeight])
+  // What will really be in the way once the keyboard is open. Not the reserve above, which adds a tab bar
+  // to a keyboard that covers it.
+  const covered = footerFloats ? floatedFooterHeight + (chromeHosted ? Math.max(tabBarHeight - keyboardTarget, 0) : tabBarHeight) : Math.max(keyboardTarget, footerReserve + tabBarHeight)
+  const focusedField = keyboardAware && !isHorizontal ? keyboard.field : null
+  const coveredFrom = keyboard.windowHeight - covered
   // Outside inset mode the same geometry is applied as content padding instead; contentInset is
   // zeroed (not omitted) so consumers' offset math - scroll-to-top targets, minHeight - stays
   // correct in the raw 0-based coordinate space those platforms actually scroll in. The screen's own
@@ -143,5 +161,5 @@ export function useScrollList({ contentContainerStyle, footerFixed: footerFixedP
     }
   }, [isHorizontal, headerFixed, headerHeightShared, insets.top, chipHidden, snapBackHeaderShared, headerOffset, scrollPosition, pullSearchHeightShared])
 
-  return { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, footerFixed, headerFixed, headerHeight, insets, isHorizontal: isHorizontal ?? false }
+  return { chipHidden, chipStyle, containerStyle, contentInset, contentOffset, contentPadding, coveredFrom, focusedField, footerFixed, headerFixed, headerHeight, insets, isHorizontal: isHorizontal ?? false }
 }

@@ -39,6 +39,7 @@ export type UseScrollInitResult = {
   onRemountSyncRetry: (currentY: number) => void
   onRemountSynced: (y: number) => void
   pullSearchMinHeight: number
+  releaseScroll: () => void
   remountSyncTarget: SharedValue<number | null>
   remountTarget: number | null
   scrollReady: boolean
@@ -218,6 +219,7 @@ export function useScrollInit({ isHorizontal, listHeaderComponent, onMomentumScr
   // pull-search bar stuck visible instead of pulled away, or eat scroll gestures attempted during
   // that window.
   const headerInitialized = useRef(false)
+  const primeFrame = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (!headerHeight || headerInitialized.current) return
     headerInitialized.current = true
@@ -227,16 +229,16 @@ export function useScrollInit({ isHorizontal, listHeaderComponent, onMomentumScr
     scrollTo(usesContentInset ? target : 0, false)
     if (remountTarget === null) return
     let framesLeft = REMOUNT_PRIME_FRAMES
-    let handle: number | null = null
     const tick = () => {
       const offset = framesLeft === 1 ? target : framesLeft % 2 === 0 ? target + 30 : target - 30
       scrollTo(offset, false)
       framesLeft -= 1
-      if (framesLeft > 0) handle = requestAnimationFrame(tick)
+      primeFrame.current = framesLeft > 0 ? requestAnimationFrame(tick) : null
     }
-    handle = requestAnimationFrame(tick)
+    primeFrame.current = requestAnimationFrame(tick)
     return () => {
-      if (handle !== null) cancelAnimationFrame(handle)
+      if (primeFrame.current !== null) cancelAnimationFrame(primeFrame.current)
+      primeFrame.current = null
     }
   }, [remountTarget, headerHeight, scrollPosition, scrollTo])
 
@@ -253,6 +255,19 @@ export function useScrollInit({ isHorizontal, listHeaderComponent, onMomentumScr
   useEffect(() => {
     if (pullSearchHeight) setProgressing(refreshing)
   }, [pullSearchHeight, refreshing, setProgressing])
+
+  // For a scroll that isn't the user's drag and has to win: everything above that would still put the
+  // list back where it was, a check on a released pull search and a remount's priming, stops here.
+  const releaseScroll = useCallback(() => {
+    if (snapVerifyTimeout.current !== null) clearTimeout(snapVerifyTimeout.current)
+    snapVerifyTimeout.current = null
+    pendingSnapTarget.current = null
+    if (primeFrame.current !== null) cancelAnimationFrame(primeFrame.current)
+    primeFrame.current = null
+    if (remountSyncTarget.value === null) return
+    remountSyncTarget.value = null
+    setScrollReady(true)
+  }, [remountSyncTarget])
 
   const handleScrollBeginDrag = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -316,7 +331,7 @@ export function useScrollInit({ isHorizontal, listHeaderComponent, onMomentumScr
   const activeListHeader = hasPullSearch && phase === 'measuring' ? null : listHeaderComponent
   const hiddenHeader = phase === 'measuring' && listHeaderComponent != null ? (typeof listHeaderComponent === 'function' ? createElement(listHeaderComponent as ComponentType<object>) : (listHeaderComponent as ReactElement)) : null
 
-  return { activeListHeader, handleMomentumScrollEnd, handleScrollBeginDrag, handleScrollEndDrag, hiddenHeader, onRemountSyncRetry, onRemountSynced, pullSearchMinHeight: pullSearchHeight ?? 0, remountSyncTarget, remountTarget, scrollReady }
+  return { activeListHeader, handleMomentumScrollEnd, handleScrollBeginDrag, handleScrollEndDrag, hiddenHeader, onRemountSyncRetry, onRemountSynced, pullSearchMinHeight: pullSearchHeight ?? 0, releaseScroll, remountSyncTarget, remountTarget, scrollReady }
 }
 
 export { REMOUNT_SYNC_TOLERANCE }

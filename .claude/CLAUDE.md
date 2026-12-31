@@ -15,7 +15,7 @@ npm run lint         # ESLint
 npm run fix          # ESLint --fix
 npm run build        # tsup, outputs CJS + ESM + types to dist/
 npm run build:watch  # tsup --watch
-npm test             # Jest (25 suites, 501 tests as of 2026-12-31 - see Testing)
+npm test             # Jest (28 suites, 538 tests as of 2026-12-31 - see Testing)
 npm run test:watch   # Jest --watchAll --coverage=false
 npm run typecheck    # tsc --noEmit
 npm run verify       # lint + test + typecheck + build, in that order
@@ -66,9 +66,11 @@ src/
     ChromeRegistrar.tsx               - rendered by a hosted ScrollViewProvider only (a component, not a hook call, because host.useIsActive is itself a hook): claims/releases the host with useIsActive, sets chromeWritable = owner && !pinned, reveals when the provider's footerFixed turns on while owner
     chrome.ts                         - CHROME_SLACK (2) plus the worklet helpers chromeTravel (scrollable distance, inset-mode aware) and chromeSettleTarget (nearer of 0 / stackHeight)
     insetMode.ts                      - usesContentInset = Platform.OS === 'ios' (inset-vs-padding emulation switch)
+    useKeyboardTarget.ts              - what's coming as the keyboard starts to open (keyboard-controller's `onStart`, before it moves): its final height, the focused field and the window's height; closed again as soon as it starts to close. A field's `absoluteY` is read on focus and never as the page scrolls, so it's kept with the scroll position of that moment. Never calls keyboard-controller on web, the same select as useKeyboardInset
+    useRevealField.ts                 - scrolls the focused field clear of the keyboard, in the one list whose native tag is the field's `parentScrollViewTarget`. Runs in the commit that makes the room (useScrollList), since native stops a scroll at the end of the room there is, and after useScrollInit, whose own scrolls it stops first (`releaseScroll`)
     useScrollHandler.ts               - Reanimated UI-thread scroll handler (ScrollView/SectionList/CustomList path); hosted: gated by chromeWritable/hideable, settles to an end on drag end / momentum end
     useScrollHandlerJS.ts             - JS-thread scroll handler (FlatList path); same hosted behavior as the worklet handler
-    useScrollList.ts                  - shared list-wrapper logic: content inset/padding, chip visibility animation, keyboard inset; hosted, the base bottom reserve is chromeOverhang instead of insets.bottom. Outside inset mode the screen's own top and bottom padding is added to the reserve (2026-12-31: it used to be replaced, so on Android and the web a screen's first line sat right under the header)
+    useScrollList.ts                  - shared list-wrapper logic: content inset/padding, chip visibility animation, keyboard inset (the whole room is made as the keyboard starts to open, then follows it down as it closes); hosted, the base bottom reserve is chromeOverhang instead of insets.bottom. Outside inset mode the screen's own top and bottom padding is added to the reserve (2026-12-31: it used to be replaced, so on Android and the web a screen's first line sat right under the header)
     useStickyHeaders.ts               - SectionList sticky-header positioning/clip animation
     ScrollViewChip.tsx                - floating scroll-to-top/start chip (@rific/auto-paper's Chip); internal, not exported as a component
     HorizontalDots.tsx                - paging-dot overlay for horizontal FlatList
@@ -147,7 +149,7 @@ All required (no `peerDependenciesMeta` - nothing optional):
 - `react-native` >=0.83.0
 - `@rific/auto-paper` ^0.10.0 - internal fleet package. `BlurView` (header/footer/dots chrome), `useBlur` (`ScrollViewProvider`), `Chip` (the internal scroll chip), `FAB`
 - `react-native-gesture-handler` >=2.0.0 <3.0.0 - pan gesture backing the scroll-away chrome on `ScrollView`/`FlatList`/`SectionList`/`CustomList`
-- `react-native-keyboard-controller` >=1.0.0 (optional: only the main entry point needs it) - native keyboard height tracking (`useKeyboardInset`)
+- `react-native-keyboard-controller` >=1.0.0 (optional: only the main entry point needs it) - native keyboard height tracking (`useKeyboardInset`) and the focused field (`useReanimatedFocusedInput`, `useWindowDimensions`). An app's own Jest mock of it needs those two as well as `useKeyboardHandler`, or any test that renders one of the lists fails
 - `@react-native-masked-view/masked-view` >=0.3.0 (optional) - `FadingScrollView`'s fade on iOS, handed in through `FadingScrollConfigProvider`
 - `react-native-paper` >=5.0.0 - `Appbar`/`ProgressBar`/`Surface`/`Searchbar`/`Icon`/`useTheme` across header, pull-search, and the chip
 - `react-native-reanimated` >=4.0.0 - shared values, UI-thread scroll handler, animated styles throughout
@@ -158,7 +160,7 @@ All required (no `peerDependenciesMeta` - nothing optional):
 
 - Framework: Jest (`@infinitetoken/jest-config/react-native`), jsdom environment
 - Mocks in `src/__mocks__/` for `react-native`, `react-native-reanimated`, `react-native-gesture-handler`, `react-native-keyboard-controller`, `react-native-safe-area-context`, `react-native-paper`, `@rific/auto-paper`
-- 25 suites, 501 tests (counted 2026-12-31 with `useScrollList.padding.test.ts`; 23 and 482 on 2026-12-23 with `refreshControl.lists.test.tsx`; 22 and 474 on 2026-11-15 with `RefreshControl.test.tsx`; 21 and 454 on 2026-09-19 after the chrome-host work landed)
+- 28 suites, 538 tests (counted 2026-12-31 with the focused field's `useKeyboardTarget`, `useRevealField` and `keyboardField.lists` suites; 25 and 501 earlier that day with `useScrollList.padding.test.ts`; 23 and 482 on 2026-12-23 with `refreshControl.lists.test.tsx`; 22 and 474 on 2026-11-15 with `RefreshControl.test.tsx`; 21 and 454 on 2026-09-19 after the chrome-host work landed)
 - Coverage is enforced, not just measured: `@infinitetoken/jest-config/react-native` turns `collectCoverage` on by default, so plain `npm test` (and `verify`) fails below the shared preset's `coverageThreshold.global` of 70% branches/functions/lines/statements. `jest.config.cjs` sets **no** `coverageThreshold` override - it only passes `moduleNameMapper` (the seven mocks) and `setupFilesAfterEnv`, and git history shows it never carried one. (An earlier revision of this file claimed a lowered `{ branches: 55, functions: 63, lines: 77, statements: 74 }` floor; that override doesn't exist and must not be assumed.) `coverage/` is gitignored, and its `coverage-summary.json` is a stale leftover from 2026-08-30, not written by the current reporters (`text`, `lcov`, `html`) - don't read numbers from it.
 - Coverage snapshot, 2026-09-19 (same run as the counts above): 92.14% statements / 83.89% branches / 80.45% functions / 93.11% lines, above the 70 floor on all four. Weakest spots then: `FlatList.tsx` (~76% stmts / ~57% branches / ~61% functions) and `SectionList.tsx` (~70% / ~51% / ~48%); the chrome-host files (`ScrollViewChromeProvider.tsx`, `ChromeRegistrar.tsx`, `chrome.ts`, `useScrollViewChrome.ts`) and both scroll handlers were at 100% statements. The old note that `useScrollHandler.ts` was "effectively untested" and that `ScrollViewSettingsProvider.tsx`/`useScrollViewSettings.ts`/`internal/FAB.tsx`/`redux/scrollViewSlice.ts` had zero coverage no longer holds - each has its own suite now.
 

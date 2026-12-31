@@ -323,3 +323,37 @@ describe('useScrollInit when the header changes height', () => {
     unmount()
   })
 })
+
+// A focused field's scroll must not be undone by the ones useScrollInit is still making.
+describe('useScrollInit releaseScroll', () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  it("stops a remount's priming and lets the list track its position again", () => {
+    const { result, scrollTo, unmount } = renderInit(HEADER_HEIGHT)
+    act(() => jest.advanceTimersByTime(32))
+    expect(result.current.scrollReady).toBe(false)
+    act(() => result.current.releaseScroll())
+    expect(result.current.scrollReady).toBe(true)
+    expect(result.current.remountSyncTarget.value).toBeNull()
+    scrollTo.mockClear()
+    act(() => jest.advanceTimersByTime(2000))
+    expect(scrollTo).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  it('drops the check on a released pull search', () => {
+    const { result, scrollTo, unmount } = renderInit(HEADER_HEIGHT, PULL_SEARCH_HEIGHT)
+    act(() => jest.advanceTimersByTime(2000))
+    const at = (y: number) => ({ nativeEvent: { contentOffset: { y } } }) as never
+    act(() => {
+      result.current.handleScrollBeginDrag(at(-HEADER_HEIGHT + PULL_SEARCH_HEIGHT))
+      result.current.handleScrollEndDrag(at(-HEADER_HEIGHT))
+    })
+    scrollTo.mockClear()
+    act(() => result.current.releaseScroll())
+    act(() => jest.advanceTimersByTime(2000))
+    expect(scrollTo).not.toHaveBeenCalled()
+    unmount()
+  })
+})
